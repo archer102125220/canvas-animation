@@ -1,106 +1,219 @@
 <!DOCTYPE html>
 <html lang="zh-cn">
+
 <head>
-    <meta charset="UTF-8">
-    <title>旗帜飘飘</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-        }
+  <meta charset="UTF-8">
+  <title>旗帜飘飘</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+    }
 
-        html, body {
-            width: 100%;
-            height: 100%;
-        }
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+    }
 
-        body {
-            position: relative;
-            background: lightgrey;
-        }
+    body {
+      position: relative;
+      background: lightgrey;
+    }
 
-        #flagCanvas {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform-origin: center;
-            transform: translate3d(-50%, -50%, 0);
-        }
-    </style>
+    .flagContainer {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+
+      transform-origin: center;
+      transform: translate3d(-50%, -50%, 0);
+    }
+  </style>
 </head>
+
 <body>
-<canvas id="flagCanvas"></canvas>
-<script>
-  var canvas = document.getElementById('flagCanvas')
-  var ctx = canvas.getContext('2d')
-
-  var IMG_MAX_WIDTH = 600
-  var IMG_MAX_HEIGHT = 600
-  var imgWidth, imgHeight
-
-  var image = new Image()
-  image.src = './flag.jpg'
-
-  var amplitude = 30  // 振幅
-  var period = 2  // 周期数
-  var frequency = 1  // 频率
-  var wavelength // 波长
-  var v // 波速
-  var cftX // x系数
-  var cftA // 振幅系数
-
-  image.onload = function (ev) {
-
-    imgWidth = Math.floor(image.width)
-    imgHeight = Math.floor(image.height)
-
-    var canvas = document.getElementById('flagCanvas')
-    var scale = 1
-    if (imgWidth > IMG_MAX_WIDTH) {
-      scale = IMG_MAX_WIDTH / imgWidth
-    }
-    if (imgHeight > IMG_MAX_HEIGHT) {
-      scale = scale * IMG_MAX_HEIGHT / imgHeight
-    }
-
-    canvasWidth = imgWidth
-    canvasHeight = imgHeight + amplitude * 2
-    canvas.width = canvasWidth
-    canvas.height = canvasHeight
-    canvas.style.transform = 'translate3d(-50%,-50%,0) scale(' + scale + ')'
-
-    wavelength = imgWidth / period
-    cftX = 2 * Math.PI / wavelength
-    cftA = amplitude / imgWidth
-    v = wavelength * frequency
-
-    tick()
-  }
-
-  var fps = 70  // 每秒帧数
-  var interval = 1000 / fps  // 连续帧之间间隔（理论）
-  var stop = false  // 停止动画
-  var timeNow = Date.now()  // 当前时间
-  var timeLast = timeNow  // 上一帧时间
-  var delta = 0  // 连续帧之间间隔（实际）
-
-  var distance = 0
-  var tick = function () {
-    if (stop) return false
-    timeNow = Date.now()
-    delta = timeNow - timeLast
-    if (delta > interval) {
-      timeLast = timeNow
-      distance += (delta / 1000 * v)
-      ctx.clearRect(0, 0, canvasWidth, canvasHeight)
-      for (var x = 0; x < imgWidth; x++) {
-        var y = cftA * x * Math.sin(cftX * (x - distance)) + amplitude
-        ctx.drawImage(image, x, 0, 1, imgHeight, x, y, 1, imgHeight)
+  <div class="flagContainer">
+    <canvas id="flagCanvas"></canvas>
+    <img id="flagImage" src="./flag.jpg" alt="">
+  </div>
+  <script>
+    function initCanvasWavingImage({
+      imgMaxWidth = 600,
+      imgMaxHeight = 600,
+      imageSrc,
+      canvasDOM,
+      amplitude = 30, // 振幅
+      period = 2, // 周期数
+      frequency = 1,  // 频率
+      fps = 70 // 每秒帧数
+    } = {}) {
+      let canvas = canvasDOM
+      if (typeof canvasDOM === 'string') {
+        canvas = document.getElementById(canvasDOM)
       }
-    }
-    requestAnimationFrame(tick)
-  }
 
-</script>
+      if (typeof canvas?.getContext !== 'function') {
+        console.error('canvas is not a canvas element')
+        return
+      }
+      const ctx = canvas.getContext('2d')
+
+      const imageDOM = new Image()
+
+      let wavelength // 波长
+      let waveSpeed // 波速
+      let spatialFrequency// x系数
+      let amplitudeRatio // 振幅系数
+
+
+      const interval = 1000 / fps  // 连续帧之间间隔（理论）
+      let stop = false  // 停止动画
+      let timeNow = Date.now()  // 当前时间
+      let timeLast = timeNow  // 上一帧时间
+      let delta = 0  // 连续帧之间间隔（实际）
+
+      let distance = 0
+      function animateFrame() {
+        if (stop) return false
+        timeNow = Date.now()
+        delta = timeNow - timeLast
+        if (delta > interval) {
+          timeLast = timeNow
+          distance += (delta / 1000 * waveSpeed)
+          ctx.clearRect(0, 0, canvasWidth, canvasHeight)
+          for (var x = 0; x < Math.floor(imageDOM.width); x++) {
+            var y = amplitudeRatio * x * Math.sin(spatialFrequency * (x - distance)) + amplitude
+            ctx.drawImage(imageDOM, x, 0, 1, Math.floor(imageDOM.height), x, y, 1, Math.floor(imageDOM.height))
+          }
+        }
+        requestAnimationFrame(animateFrame)
+      }
+
+      function handleImageLoading(imageLoadEvent) {
+        const imgWidth = Math.floor(imageDOM.width)
+        const imgHeight = Math.floor(imageDOM.height)
+
+        console.log({ imageLoadEvent, imgWidth, imgHeight })
+
+        let scale = 1
+        if (imgWidth > imgMaxWidth) {
+          scale = imgMaxWidth / imgWidth
+        }
+        if (imgHeight > imgMaxHeight) {
+          scale = scale * imgMaxHeight / imgHeight
+        }
+
+        canvasWidth = imgWidth
+        canvasHeight = imgHeight + amplitude * 2
+        canvas.width = canvasWidth
+        canvas.height = canvasHeight
+        canvas.style.transform = 'scale(' + scale + ')'
+
+        wavelength = imgWidth / period
+        spatialFrequency = 2 * Math.PI / wavelength
+        amplitudeRatio = amplitude / imgWidth
+        waveSpeed = wavelength * frequency
+
+        animateFrame()
+      }
+
+      imageDOM.onload = handleImageLoading
+      imageDOM.src = imageSrc
+    }
+
+    initCanvasWavingImage({
+      imageSrc: './flag.jpg',
+      canvasDOM: 'flagCanvas',
+      amplitude: 30,
+      period: 2,
+      frequency: 1,
+      fps: 70
+    });
+
+    function initWavingImageDOM({
+      imageDOM,
+      amplitude = 30, // 振幅
+      period = 2, // 周期数
+      frequency = 1,  // 频率
+      fps = 70 // 每秒帧数
+    } = {}) {
+      let img = imageDOM
+      if (typeof imageDOM === 'string') {
+        img = document.getElementById(imageDOM)
+      }
+
+      if (!img) {
+        console.error('imageDOM is not a image element')
+        return
+      }
+
+      const div = document.createElement('div')
+      const canvas = document.createElement('canvas')
+      const ctx = canvas.getContext('2d')
+
+      div.appendChild(canvas)
+      img.parentNode.insertBefore(div, img)
+
+      const imgWidth = Math.floor(img.width)
+      const imgHeight = Math.floor(img.height)
+      const canvasWidth = imgWidth
+      const canvasHeight = imgHeight + amplitude * 2
+
+      div.style.width = canvasWidth + 'px'
+      div.style.height = canvasHeight + 'px'
+      div.style.overflow = 'hidden'
+      canvas.width = canvasWidth
+      canvas.height = canvasHeight
+
+      const wavelength = imgWidth / period// 波长
+      const waveSpeed = wavelength * frequency // 波速
+      const spatialFrequency = 2 * Math.PI / wavelength// x系数
+      const amplitudeRatio = amplitude / imgWidth // 振幅系数
+
+      const interval = 1000 / fps  // 连续帧之间间隔（理论）
+      let stop = false  // 停止动画
+      let timeNow = Date.now()  // 当前时间
+      let timeLast = timeNow  // 上一帧时间
+      let delta = 0  // 连续帧之间间隔（实际）
+
+      let distance = 0
+      function animateFrame() {
+        if (stop) return false
+        timeNow = Date.now()
+        delta = timeNow - timeLast
+        if (delta > interval) {
+          // console.log(img)
+          timeLast = timeNow
+          distance += (delta / 1000 * waveSpeed)
+          ctx.clearRect(0, 0, canvasWidth, canvasHeight)
+          for (let x = 0; x < imgWidth; x++) {
+            let y = amplitudeRatio * x * Math.sin(spatialFrequency * (x - distance)) + amplitude
+            ctx.drawImage(img, x, 0, 1, imgHeight, x, y, 1, imgHeight)
+          }
+        }
+
+
+        requestAnimationFrame(animateFrame)
+      }
+
+      requestAnimationFrame(animateFrame)
+      requestAnimationFrame(function () {
+        img.style.display = 'none'
+      })
+
+    }
+
+    initWavingImageDOM({
+      imageDOM: 'flagImage',
+      amplitude: 30,
+      period: 2,
+      frequency: 1,
+      fps: 70
+    });
+
+
+  </script>
 </body>
+
 </html>
